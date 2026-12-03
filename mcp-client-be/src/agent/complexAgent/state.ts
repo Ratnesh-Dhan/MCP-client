@@ -18,9 +18,7 @@ export const ComplexAgentState = Annotation.Root({
     reducer: (current, next) => [...current, ...next],
   }),
 
-  status: Annotation<
-    "planning" | "executing" | "completed" | "failed"
-  >({
+  status: Annotation<"planning" | "executing" | "completed" | "failed">({
     default: () => "planning",
     reducer: (_, next) => next,
   }),
@@ -38,12 +36,7 @@ interface AgentTask {
   successCriteria: string[];
   dependsOn: string[];
 
-  status:
-    | "pending"
-    | "in_progress"
-    | "completed"
-    | "failed"
-    | "blocked";
+  status: "pending" | "in_progress" | "completed" | "failed" | "blocked";
 
   attempts: number;
   result?: string;
