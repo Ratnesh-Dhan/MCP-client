@@ -1,7 +1,6 @@
 import { ChatOllama } from "@langchain/ollama";
 import { z } from "zod";
 import { ComplexAgentState } from "../state.js";
-import { getCurrentNetwork } from "../../../services/currentNetworkDB.js";
 
 const replanSchema = z.object({
   tasks: z.array(
@@ -33,10 +32,10 @@ Rules:
 export class ReplannerNode {
   private llm;
 
-  constructor(model: string) {
+  constructor(model: string, baseUrl: string) {
     this.llm = new ChatOllama({
       model,
-      baseUrl: getCurrentNetwork()["url"],
+      baseUrl: baseUrl,
       temperature: 0,
     }).withStructuredOutput(replanSchema);
   }

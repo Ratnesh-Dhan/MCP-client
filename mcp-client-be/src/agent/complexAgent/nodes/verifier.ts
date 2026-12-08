@@ -23,8 +23,8 @@ const VERIFIER_PROMPT = `
 
 export class VerifierNode {
   private llm;
-  constructor(model: string) {
-    this.llm = new ChatOllama({ model, temperature: 0 }).withStructuredOutput(
+  constructor(model: string, baseUrl: string) {
+    this.llm = new ChatOllama({ model, baseUrl, temperature: 0 }).withStructuredOutput(
       verificationSchema,
     );
   }
@@ -60,16 +60,16 @@ export class VerifierNode {
     const tasks = state.tasks.map((t) =>
       t.id === task.id
         ? {
-            ...t,
-            status: result.verified
-              ? ("completed" as const)
-              : ("failed" as const),
-            // attempts: result.verified ? t.attempts : t.attempts + 1,
-            result: result.reason,
-            error: result.verified
-              ? undefined
-              : result.missingCriteria.join("\n"),
-          }
+          ...t,
+          status: result.verified
+            ? ("completed" as const)
+            : ("failed" as const),
+          // attempts: result.verified ? t.attempts : t.attempts + 1,
+          result: result.reason,
+          error: result.verified
+            ? undefined
+            : result.missingCriteria.join("\n"),
+        }
         : t,
     );
 
