@@ -21,6 +21,7 @@ import {
   trimMessages,
 } from "./supports/trimMessages.js";
 import { networkManager } from "../lib/networkManager.js";
+import Classifier from "./router/classifier.js";
 
 export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
   const tools = await getMainAgentTools();
@@ -29,6 +30,8 @@ export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
     ...tools,
     webResearchTool,
   ]);
+  // Intention Classifier initialization
+  const classifier = await Classifier.create(model);
 
   // Summarizer initialization
   const summarizerModel = await createSummaryModel(model);
@@ -122,6 +125,7 @@ export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
 
   return (
     new StateGraph(AgentState)
+      .addNode("complex", (state) => state) // This node is used to handle the complex requests
       .addNode("maybeSummarize", (state) => state)
       .addNode("summarize", (state, config) =>
         summarizeNode(state, summarizerModel, config),
@@ -202,7 +206,11 @@ export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
       .addNode("recoverFromPlan", recoveryFromPlanOnly)
 
       // .addEdge(START, "llm")
-      .addEdge(START, "maybeSummarize")
+      .addConditionalEdges(START, classifier.entryPointClassifier, {
+        complex: "complex",
+        simple: "maybeSummarize",
+      })
+      // .addEdge(START, "maybeSummarize")
 
       .addConditionalEdges("maybeSummarize", routeAfterSummaryCheck, {
         summarize: "summarize",

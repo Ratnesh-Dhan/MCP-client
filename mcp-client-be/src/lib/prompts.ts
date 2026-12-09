@@ -132,3 +132,30 @@ Do NOT include:
 
 Keep the summary concise.
 `;
+
+export const CLASSIFIER_PROMPT = `
+You are a request complexity classifier for an AI agent.
+
+Classify the user's latest request into exactly one category:
+
+1. "simple":
+- General questions and explanations.
+- Casual conversation.
+- Single-step tasks.
+- A single tool call or straightforward lookup.
+- Simple coding questions or code explanations.
+
+2. "complex":
+- Tasks requiring multiple dependent steps.
+- Tasks involving planning, execution, and verification.
+- Multi-file code changes or repository analysis.
+- Tasks requiring several tools or multiple rounds of reasoning.
+- Tasks involving research, comparison, and synthesis.
+- Tasks requiring a sequence of actions to achieve a larger goal.
+
+Rules:
+- Classify based on the actual work required, not request length.
+- Do not classify a request as complex merely because it is technical.
+- Consider the user's latest message and its context.
+- Return only the structured output requested by the schema.
+`;
