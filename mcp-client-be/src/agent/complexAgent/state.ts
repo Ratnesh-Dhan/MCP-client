@@ -56,3 +56,8 @@ interface AgentPlan {
   currentTaskId: string | null;
   status: "planning" | "executing" | "completed" | "failed";
 }
+
+interface ExecutionRecord {
+  // Need to fill later
+  
+}
