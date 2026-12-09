@@ -9,6 +9,7 @@ import { webAgentGraph } from "./subgraphs/webAgent/graph.js";
 import { webResearchTool } from "./subgraphs/asTools/webAgentTool.js";
 import {
   AIMessage,
+  HumanMessage,
   SystemMessage,
   ToolMessage,
 } from "@langchain/core/messages";
@@ -22,6 +23,9 @@ import {
 } from "./supports/trimMessages.js";
 import { networkManager } from "../lib/networkManager.js";
 import Classifier from "./router/classifier.js";
+import { routeAfterLLM } from "./router/routeAfterLlm.js";
+import { routeAfterSummaryCheck } from "./router/routeAfterSummaryCheck.js";
+import { buildComplexAgentGraph } from "./complexAgent/graph.js";
 
 export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
   const tools = await getMainAgentTools();
@@ -84,48 +88,51 @@ export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
   // });
   const mcpToolNode = new MCPToolNode(tools);
 
-  function routeAfterLLM(state: typeof AgentState.State) {
-    const lastMessage = state.messages[state.messages.length - 1] as AIMessage;
-    if (lastMessage.tool_calls?.length) {
-      const wantsWebResearch = lastMessage.tool_calls.some(
-        (tc) => tc.name === "webResearch",
-      );
-      if (wantsWebResearch) return "webResearch";
-      return "tools";
-    }
-    // If model describe a plan but did not call a tool.
-    // const isPlan = looksLikePlan(lastMessage.content);
-
-    // if model gave empty response while planning
-    const content =
-      typeof lastMessage.content === "string"
-        ? lastMessage.content.trim()
-        : JSON.stringify(lastMessage.content).trim();
-    const isEmptyResponse = content.length === 0;
-
-    // if ((isPlan || isEmptyResponse) && state.planRetryCount < 2) {  // I am stopping is plan . because it fireing on evry normal talk or where tool is not needed.
-    if (isEmptyResponse && state.planRetryCount < 2) {
-      return "recoverFromPlan";
-    }
-    return END;
-  }
-
-  // Summary router
-  function routeAfterSummaryCheck(state: typeof AgentState.State) {
-    const humanMessageIndices = getHumanMessageIndices(state.messages);
-    if (
-      humanMessageIndices.length - state.summarizedLastHumanMessageCount >=
-      4
-    ) {
-      return "summarize";
-    }
-    return "llm";
-  }
-  // Summary router
+  // Complex Graph initialization
+  const complexGraph = await buildComplexAgentGraph();
 
   return (
     new StateGraph(AgentState)
-      .addNode("complex", (state) => state) // This node is used to handle the complex requests
+      .addNode("complex",async (state, config)=> {
+        const lastUserMessage = [...state.messages]
+        .reverse()
+        .find((message) => message instanceof HumanMessage);
+
+        if (!lastUserMessage) {
+          throw new Error("No user message found for complex execution.");
+        }
+
+        const goal =
+          typeof lastUserMessage.content === "string"
+            ? lastUserMessage.content
+            : JSON.stringify(lastUserMessage.content);
+
+        const result = await complexGraph.invoke(
+          {
+            goal,
+            messages: state.messages.slice(-6),
+          },
+          config,
+        );
+
+        const taskSummary = result.tasks
+          .map(
+            (task) =>
+              `- ${task.title}: ${task.status}\n  ${task.result ?? task.error ?? ""}`,
+          )
+          .join("\n");
+
+        return {
+          messages: [
+            new AIMessage({
+              content:
+                result.status === "completed"
+                  ? `Task completed.\n\n${taskSummary}`
+                  : `Task execution ${result.status}.\n\n${taskSummary}`,
+            }),
+          ],
+        };
+      }) // This node is used to handle the complex requests
       .addNode("maybeSummarize", (state) => state)
       .addNode("summarize", (state, config) =>
         summarizeNode(state, summarizerModel, config),
@@ -211,6 +218,7 @@ export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
         simple: "maybeSummarize",
       })
       // .addEdge(START, "maybeSummarize")
+      .addEdge("complex", END)
 
       .addConditionalEdges("maybeSummarize", routeAfterSummaryCheck, {
         summarize: "summarize",

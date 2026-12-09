@@ -73,7 +73,8 @@ export class ReplannerNode {
     const tasks = [...completedTasks, ...remainingTasks];
     return {
       tasks,
-      currentTaskId: remainingTasks[0]?.id ?? null,
+      // currentTaskId: remainingTasks[0]?.id ?? null,
+      currentTaskId: null,
       replanCount: state.replanCount + 1,
       status: tasks.every((t) => t.status === "completed")
         ? ("completed" as const)

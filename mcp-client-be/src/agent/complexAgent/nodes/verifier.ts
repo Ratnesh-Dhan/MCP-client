@@ -64,7 +64,7 @@ export class VerifierNode {
           status: result.verified
             ? ("completed" as const)
             : ("failed" as const),
-          // attempts: result.verified ? t.attempts : t.attempts + 1,
+          attempts: result.verified ? t.attempts : t.attempts + 1,
           result: result.reason,
           error: result.verified
             ? undefined
@@ -75,7 +75,8 @@ export class VerifierNode {
 
     return {
       tasks,
-      status: result.verified ? ("executing" as const) : ("failed" as const),
+      // status: result.verified ? ("executing" as const) : ("failed" as const),
+      status: "executing" as const,
     };
   }
 }

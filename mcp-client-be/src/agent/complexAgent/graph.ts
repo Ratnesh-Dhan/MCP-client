@@ -1,4 +1,3 @@
-import { ChatOllama } from "@langchain/ollama";
 import { StateGraph, START, END } from "@langchain/langgraph";
 import { PlannerNode } from "./nodes/planner.js";
 import { executorNode } from "./nodes/executor.js";
@@ -8,9 +7,14 @@ import { VerifierNode } from "./nodes/verifier.js";
 import { networkManager } from "../../lib/networkManager.js";
 import { getCurrentNetwork } from "../../services/currentNetworkDB.js";
 import { ComplexAgentState } from "./state.js";
+import { selectNextTask } from "./nodes/selectNextTask.js";
+import { verifyRouter } from "./router/verifyRouter.js";
+import { nextTaskRouter } from "./router/nextTaskRouter.js";
+import { planRouter } from "./router/planRouter.js";
+import { replannerRouter } from "./router/replannerRouter.js";
 
 export const buildComplexAgentGraph = async () => {
-
+    console.log("We are inside complex Graph.")
     const model = networkManager.getModel();
     const baseUrl = getCurrentNetwork()['url'];
 
@@ -25,18 +29,29 @@ export const buildComplexAgentGraph = async () => {
             .addNode("replanner", (state) => replannerNode.invoke(state))
             .addNode("executor", (state) => executorNode(state, model))
             .addNode("verifier", (state) => verifierNode.invoke(state))
+            .addNode("selectNextTask", (state)=> selectNextTask(state))
 
             .addEdge(START, "planner")
             .addEdge("planner", "validatePlan")
             .addConditionalEdges("validatePlan", planRouter, {
                 replanner: "replanner",
-                executor: "executor"
+                selectNextTask: "selectNextTask",
             })
-            .addEdge("replanner", "validatePlan")
+            .addConditionalEdges("replanner", replannerRouter, {
+                validatePlan: "validatePlan",
+                [END]: END,
+            })
             .addEdge("executor", "verifier")
             .addConditionalEdges("verifier", verifyRouter, {
+                selectNextTask: "selectNextTask",
                 executor: "executor",
+                replanner: "replanner",
                 [END]: END
+            })
+            .addConditionalEdges("selectNextTask", nextTaskRouter, {
+                executor: "executor",
+                replanner: "replanner",
+                [END]: END,
             })
             .compile()
 
