@@ -108,6 +108,7 @@ export async function runAgentStream({
       if (err.name === "AbortError" || signal?.aborted) {
         throw new Error("Agent aborted.");
       } else {
+        console.log("ERROR: ", err)
         yield { type: "error", message: err?.message || "An error occured." };
       }
     }

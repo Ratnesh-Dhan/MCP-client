@@ -50,7 +50,7 @@ export async function getAgentTools(serverName: string) {
         try {
           const result = await callMCPTool(serverName, mcpTool.name, args);
 
-          console.log("MCP RESULT:", JSON.stringify(result, null, 2));
+          // console.log("MCP RESULT:", JSON.stringify(result, null, 2));
 
           const content = result.content as Array<{
             type: string;
@@ -157,7 +157,7 @@ export async function getMainAgentTools() {
             args,
           );
 
-          console.log("MCP RESULT:", JSON.stringify(result, null, 2));
+          // console.log("MCP RESULT:", JSON.stringify(result, null, 2));
 
           const content = result.content as Array<{
             type: string;

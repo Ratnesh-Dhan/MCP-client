@@ -25,7 +25,6 @@ export const createWebSearchAgent = async (model: string, network: string) => {
   //   "1.0.0",
   // );
   const tools = await getAgentTools("tavily");
-  console.log("Tavily tools : ", tools);
   const webSearchAgent = createDeepAgent({
     model: llm,
     tools: tools,

@@ -62,7 +62,7 @@ ${JSON.stringify(state.executionHistory.slice(-10), null, 2)}
   // Local conversation for the execution loop.
   const conversation = [
     ["system", systemPrompt],
-    ...state.messages.slice(-10),
+    // ...state.messages.slice(-10),
     ["human", humanPrompt],
   ] as any[];
 
@@ -119,7 +119,7 @@ ${JSON.stringify(state.executionHistory.slice(-10), null, 2)}
         toolResult = error instanceof Error ? error.message : String(error);
       }
       const completedAt = new Date().toISOString();
-
+      console.log("Task ID: ", task.id, " | ToolName : ", toolCall.name);
       executionHistory.push({
         taskId: task.id,
         toolName: toolCall.name,
@@ -151,11 +151,11 @@ ${JSON.stringify(state.executionHistory.slice(-10), null, 2)}
     tasks: state.tasks.map((t) =>
       t.id === task.id
         ? {
-            ...t,
-            status: "in_progress" as const,
-            result: finalResult,
-            error: executionLimitReached ? finalResult : undefined,
-          }
+          ...t,
+          status: "in_progress" as const,
+          result: finalResult,
+          error: executionLimitReached ? finalResult : undefined,
+        }
         : t,
     ),
   };

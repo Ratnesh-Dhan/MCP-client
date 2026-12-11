@@ -30,6 +30,17 @@ Rules:
 8. Order tasks logically.
 9. Do not create circular dependencies.
 10. Return an empty task list only if the goal is impossible to decompose.
+11. Group related operations that modify or create the same output file
+   into a single task.
+12. If the goal requires one final file, create, populate, and save
+   that file within the same task.
+13. Do not create intermediate files unless explicitly requested
+    or technically necessary.
+14. Separate data preparation from final artifact creation.
+    For example, extracting image metadata should be a separate task,
+    but creating, populating, and saving the Excel workbook should
+    be one task.
+15. Avoid splitting a single file's lifecycle into multiple tasks.
 
 Return structured output matching the provided schema.
 `;
@@ -43,6 +54,7 @@ export class PlannerNode {
   }
 
   async invoke(state: typeof ComplexAgentState.State) {
+    console.log("COMPLEX AGENT LOGGER: Planning started, generated tasks")
     const response = await this.llm.invoke([
       ["system", PLANNER_PROMPT],
       ["human", state.goal],
@@ -52,7 +64,7 @@ export class PlannerNode {
       status: "pending",
       attempts: 0,
     }));
-
+    console.log("COMPLEX AGENT: Tasks => ", tasks)
     return {
       tasks,
       currentTaskId: tasks[0]?.id ?? null,

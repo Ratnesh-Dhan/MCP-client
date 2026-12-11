@@ -13,6 +13,7 @@ export interface AgentTask {
   attempts: number;
   result?: string;
   error?: string;
+  verificationNote?: string;
 }
 
 export interface ExecutionRecord {

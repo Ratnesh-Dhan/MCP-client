@@ -35,13 +35,19 @@ class Classifier {
   async entryPointClassifier(state: typeof AgentState.State) {
     // const lastMessage = state.messages[state.messages.length - 1];
 
-    // llm run with output schema
-    const result = await this.llm.invoke([
-      ["system", CLASSIFIER_PROMPT],
-      ...state.messages.slice(-6),
-    ]);
+    try {
 
-    return result.type === "complex" ? "complex" : "simple";
+      // llm run with output schema
+      const result = await this.llm.invoke([
+        ["system", CLASSIFIER_PROMPT],
+        ...state.messages.slice(-6),
+      ]);
+
+      return result.type === "complex" ? "complex" : "simple";
+    } catch (error) {
+      console.log("Error on Classifier")
+      return "simple";
+    }
   }
 }
 

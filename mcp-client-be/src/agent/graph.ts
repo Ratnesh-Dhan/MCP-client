@@ -93,10 +93,10 @@ export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
 
   return (
     new StateGraph(AgentState)
-      .addNode("complex",async (state, config)=> {
+      .addNode("complex", async (state, config) => {
         const lastUserMessage = [...state.messages]
-        .reverse()
-        .find((message) => message instanceof HumanMessage);
+          .reverse()
+          .find((message) => message instanceof HumanMessage);
 
         if (!lastUserMessage) {
           throw new Error("No user message found for complex execution.");
@@ -213,7 +213,7 @@ export async function buildAgentGraph({ checkpointer }: buildAgentGraphType) {
       .addNode("recoverFromPlan", recoveryFromPlanOnly)
 
       // .addEdge(START, "llm")
-      .addConditionalEdges(START, classifier.entryPointClassifier, {
+      .addConditionalEdges(START, classifier.entryPointClassifier.bind(classifier), {
         complex: "complex",
         simple: "maybeSummarize",
       })

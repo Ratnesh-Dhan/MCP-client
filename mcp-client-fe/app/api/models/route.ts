@@ -7,6 +7,7 @@ export async function GET(req: NextRequest) {
     if (!network) {
       return Response.json({ error: "Network is required." }, { status: 400 });
     }
+    console.log("Network by Front End ready to find models list: ", network);
 
     const res = await fetch("http://localhost:4000/api/ollama/models", {
       method: "GET",

@@ -12,15 +12,16 @@ import { verifyRouter } from "./router/verifyRouter.js";
 import { nextTaskRouter } from "./router/nextTaskRouter.js";
 import { planRouter } from "./router/planRouter.js";
 import { replannerRouter } from "./router/replannerRouter.js";
+import { FinalizeNode } from "./nodes/finalize.js";
 
 export const buildComplexAgentGraph = async () => {
-    console.log("We are inside complex Graph.")
     const model = networkManager.getModel();
     const baseUrl = getCurrentNetwork()['url'];
 
     const verifierNode = new VerifierNode(model, baseUrl);
     const replannerNode = new ReplannerNode(model, baseUrl);
     const plannerNode = new PlannerNode(model, baseUrl);
+    const finalizeNode = new FinalizeNode(model, baseUrl);
 
     return (
         new StateGraph(ComplexAgentState)
@@ -29,7 +30,8 @@ export const buildComplexAgentGraph = async () => {
             .addNode("replanner", (state) => replannerNode.invoke(state))
             .addNode("executor", (state) => executorNode(state, model))
             .addNode("verifier", (state) => verifierNode.invoke(state))
-            .addNode("selectNextTask", (state)=> selectNextTask(state))
+            .addNode("selectNextTask", (state) => selectNextTask(state))
+            .addNode("finalize", (state) => finalizeNode.invoke(state))
 
             .addEdge(START, "planner")
             .addEdge("planner", "validatePlan")
@@ -39,6 +41,7 @@ export const buildComplexAgentGraph = async () => {
             })
             .addConditionalEdges("replanner", replannerRouter, {
                 validatePlan: "validatePlan",
+                finalize: "finalize",
                 [END]: END,
             })
             .addEdge("executor", "verifier")
@@ -51,8 +54,9 @@ export const buildComplexAgentGraph = async () => {
             .addConditionalEdges("selectNextTask", nextTaskRouter, {
                 executor: "executor",
                 replanner: "replanner",
-                [END]: END,
+                finalize: "finalize",
             })
+            .addEdge("finalize", END)
             .compile()
 
     )

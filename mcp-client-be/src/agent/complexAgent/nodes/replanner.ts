@@ -41,6 +41,7 @@ export class ReplannerNode {
   }
 
   async invoke(state: typeof ComplexAgentState.State) {
+    console.log("COMPLEX AGENT LOGGER: Replanning reason, revised tasks")
     if (state.replanCount >= 2) {
       return { status: "failed" as const };
     }
@@ -64,11 +65,22 @@ export class ReplannerNode {
     const completedTasks = state.tasks.filter((t) => t.status === "completed");
     const remainingTasks = response.tasks
       .filter((t) => !completedTasks.some((completed) => completed.id === t.id))
-      .map((task) => ({
-        ...task,
-        status: "pending" as const,
-        attempts: 0,
-      }));
+      .map((task) => {
+        const previousTask = state.tasks.find(
+          (previous) => previous.id === task.id,
+        );
+
+        return {
+          ...task,
+          status: "pending" as const,
+          attempts: previousTask?.attempts ?? 0,
+        };
+      });
+    // .map((task) => ({
+    //   ...task,
+    //   status: "pending" as const,
+    //   attempts: 0,
+    // }));
 
     const tasks = [...completedTasks, ...remainingTasks];
     return {

@@ -265,7 +265,7 @@ on your normal answer, not a step before it.
         try {
           const result = await callMCPTool(serverName, toolName, args);
 
-          console.log("MCP RESULT:", JSON.stringify(result, null, 2));
+          // console.log("MCP RESULT:", JSON.stringify(result, null, 2));
 
           const content = result.content as MCPContent[];
 

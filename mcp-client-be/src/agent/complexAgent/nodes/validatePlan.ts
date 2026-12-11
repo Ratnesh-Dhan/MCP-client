@@ -1,6 +1,7 @@
 import { ComplexAgentState } from "../state.js";
 
 export async function validatePlan(state: typeof ComplexAgentState.State) {
+  console.log("COMPLEX AGENT LOGGER: Valid/invalid, validation errors")
   const { tasks } = state;
   const errors: string[] = [];
 
