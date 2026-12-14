@@ -35,7 +35,7 @@ export class VerifierNode {
   }
 
   async invoke(state: typeof ComplexAgentState.State) {
-    console.log("COMPLEX AGENT LOGGER: Verification result, missing criteria")
+    console.log("COMPLEX AGENT LOGGER: Verifying executed task.")
     const task = state.tasks.find((t) => t.id === state.currentTaskId);
     if (!task) {
       return { status: "failed" as const };

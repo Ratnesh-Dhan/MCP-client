@@ -56,7 +56,7 @@ LangGraphAgentRouter.post("/", async (req, res) => {
       });
     } else {
       res.write(
-        `data: ${JSON.stringify({ type: "error", message: "Execution error occurred." })}]\n\n`,
+        `data: ${JSON.stringify({ type: "error", message: "Execution error occurred." })}\n\n`,
       );
       res.end();
     }

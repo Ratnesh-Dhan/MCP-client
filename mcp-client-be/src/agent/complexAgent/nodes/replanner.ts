@@ -41,7 +41,7 @@ export class ReplannerNode {
   }
 
   async invoke(state: typeof ComplexAgentState.State) {
-    console.log("COMPLEX AGENT LOGGER: Replanning reason, revised tasks")
+    console.log("COMPLEX AGENT LOGGER: Replanning, revised tasks")
     if (state.replanCount >= 2) {
       return { status: "failed" as const };
     }

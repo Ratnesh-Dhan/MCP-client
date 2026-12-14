@@ -3,7 +3,7 @@ import { ComplexAgentState } from "../state.js";
 export function selectNextTask(
   state: typeof ComplexAgentState.State,
 ) {
-  console.log("COMPLEX AGENT LOGGER: Selected task, remaining tasks")
+  console.log("COMPLEX AGENT LOGGER: Selecting new task.")
   const allCompleted = state.tasks.every(
     (task) => task.status === "completed",
   );
