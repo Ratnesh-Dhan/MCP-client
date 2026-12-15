@@ -1,6 +1,7 @@
 import { ChatOllama } from "@langchain/ollama";
 import { z } from "zod";
 import { ComplexAgentState } from "../state.js";
+import { LangGraphRunnableConfig } from "@langchain/langgraph";
 
 const replanSchema = z.object({
   tasks: z.array(
@@ -40,7 +41,7 @@ export class ReplannerNode {
     }).withStructuredOutput(replanSchema);
   }
 
-  async invoke(state: typeof ComplexAgentState.State) {
+  async invoke(state: typeof ComplexAgentState.State, config: LangGraphRunnableConfig) {
     console.log("COMPLEX AGENT LOGGER: Replanning, revised tasks")
     if (state.replanCount >= 2) {
       return { status: "failed" as const };
@@ -83,6 +84,8 @@ export class ReplannerNode {
     // }));
 
     const tasks = [...completedTasks, ...remainingTasks];
+
+    config.writer?.({ type: "replanned", tasks });
     return {
       tasks,
       // currentTaskId: remainingTasks[0]?.id ?? null,

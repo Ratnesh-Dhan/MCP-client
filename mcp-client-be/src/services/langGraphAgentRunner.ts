@@ -13,7 +13,7 @@ export async function runAgentStream({
 }: typeRunAgentStream) {
   // 1. Extract last user message & last 8 conversation for context
   const lastUserMessage = messages[messages.length - 1]?.content || "";
-  const lastMessages = messages.slice(-8);
+  // const lastMessages = messages.slice(-8);
   const toolHistory: ToolExecution[] = [];
 
   const graph = await getAgentGraph(threadId);
@@ -39,33 +39,96 @@ export async function runAgentStream({
 
         // Summary lifecycle events
         if (event.event === "on_custom_event") {
-          if (event.name === "summary_start") {
-            yield { type: "summary_start" };
-          } else if (event.name === "summary_end") {
-            yield {
-              type: "summary_end",
-              summary: event.data?.summary,
-            };
-          } else if (event.name === "summary_error") {
-            yield {
-              type: "summary_error",
-              message: event.data?.message,
-            };
+          const data = event.data;
+
+          switch (data?.type) {
+            case "summary_start":
+              yield { type: "summary_start" };
+              break;
+
+            case "summary_end":
+              yield {
+                type: "summary_end",
+                summary: data.summary,
+              };
+              break;
+
+            case "summary_error":
+              yield {
+                type: "summary_error",
+                message: data.message,
+              };
+              break;
+
+            case "plan_created":
+              yield {
+                type: "plan_created",
+                tasks: data.tasks,
+              };
+              break;
+
+            case "replanned":
+              yield {
+                type: "replanned",
+                tasks: data.tasks,
+              }
+              break;
+
+            case "task_update":
+              yield {
+                type: "task_update",
+                taskId: data.taskId,
+                title: data.title,
+                status: data.status,
+                result: data.result,
+                executionLimitReached: data.executionLimitReached,
+              };
+              break;
+
+            case "task_verified":
+              yield {
+                type: "task_verified",
+                taskId: data.taskId,
+                title: data.title,
+                status: data.status,
+                reason: data.reason,
+                missingCriteria: data.missingCriteria,
+              };
+              break;
           }
           continue;
         }
 
-        // Stream Tokens (Thinking vs Final Text)
-        if (
-          event.event === "on_chat_model_stream" &&
-          event.metadata?.langgraph_node === "llm"
-        ) {
-          const chunk = event.data?.chunk;
+        // Node lifeCycle events
+        if (["on_chain_start", "on_chain_end", "on_chain_error"].includes(event.event)) {
+          const node = event.metadata?.langgraph_node;
 
-          const thinkingText =
-            chunk?.additional_kwargs?.thinking ||
-            chunk?.additional_kwargs?.reasoning_content;
+          // Ignore graph-level and unrelated chain events
+          if (!node) continue;
 
+          if (event.event === "on_chain_start") {
+            yield {
+              type: "node_start",
+              node,
+              runId: event.run_id,
+            };
+          } else if (event.event === "on_chain_end") {
+            yield {
+              type: "node_end", node, runId: event.run_id,
+            }
+          } else {
+            yield {
+              type: "node_error", node, runId: event.run_id, message: String(event.data?.error ?? "Node execution failed."),
+            }
+          }
+          continue;
+        }
+
+        // Stream LLM output
+        if (event.event == "on_chat_model_stream" && event.metadata?.langgraph_node === "llm") {
+          const chunk = event.data?.chunk
+
+          const thinkingText = chunk?.additional_kwargs?.thinking || chunk?.additional_kwargs?.reasoning_content;
           if (thinkingText) {
             yield { type: "thinking", content: thinkingText };
           } else if (chunk?.content) {
@@ -74,11 +137,12 @@ export async function runAgentStream({
         }
         // Stream Tool Start Events
         else if (event.event === "on_tool_start") {
-          toolHistory.push({ name: event.name, args: event.data?.input });
+          toolHistory.push({ name: event.name, args: event.data?.input, runId: event.run_id });
           yield {
             type: "tool_start",
             name: event.name,
             args: event.data?.input,
+            runId: event.run_id,
           };
         }
         // Stream Tool Execution Finish Events
@@ -86,10 +150,11 @@ export async function runAgentStream({
           const output =
             typeof event.data?.output === "string"
               ? event.data.output
-              : JSON.stringify(event.data?.output);
-          const tool = [...toolHistory]
-            .reverse()
-            .find((t) => t.name === event.name && t.success === undefined);
+              : JSON.stringify(event.data?.output) ?? String(event.data?.output);
+          // const tool = [...toolHistory]
+          //   .reverse()
+          //   .find((t) => t.name === event.name && t.success === undefined);
+          const tool = toolHistory.find((t) => t.runId === event.run_id);
           if (tool) {
             tool.success = true;
             tool.output = output;
@@ -101,7 +166,19 @@ export async function runAgentStream({
               typeof event.data?.output === "string"
                 ? event.data?.output
                 : JSON.stringify(event.data?.output),
+            runId: event.run_id,
           };
+        } else if (event.event === "on_tool_error") {
+          const message = String(event.data?.error ?? "Tool execution failed.")
+          const tool = toolHistory.find((t) => t.runId === event.run_id);
+
+          if (tool) {
+            tool.success = false;
+            tool.output = message;
+          }
+          yield {
+            type: "tool_error", name: event.name, message, runId: event.run_id,
+          }
         }
       }
     } catch (err: any) {
@@ -116,6 +193,15 @@ export async function runAgentStream({
 
   return generate();
 }
+
+// {"type":"node_start","node":"planner","runId":"..."}
+// {"type":"node_end","node":"planner","runId":"..."}
+// {"type":"node_start","node":"executor","runId":"..."}
+// {"type":"tool_start","name":"listDirectory","args":{"path":"..."}}
+// {"type":"tool_end","name":"listDirectory","output":"..."}
+// {"type":"node_start","node":"verifier","runId":"..."}
+// {"type":"node_end","node":"verifier","runId":"..."}
+
 
 // const systemPrompt_working_old = new SystemMessage(`
 //   You are Jinah — a capable assistant with a tsundere streak. You help with everyday

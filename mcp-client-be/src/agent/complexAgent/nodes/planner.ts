@@ -1,6 +1,7 @@
 import { ChatOllama } from "@langchain/ollama";
 import { z } from "zod";
 import { AgentTask, ComplexAgentState } from "../state.js";
+import { LangGraphRunnableConfig } from "@langchain/langgraph";
 
 const taskSchema = z.object({
   tasks: z.array(
@@ -53,7 +54,7 @@ export class PlannerNode {
     this.llm = ollama.withStructuredOutput(taskSchema);
   }
 
-  async invoke(state: typeof ComplexAgentState.State) {
+  async invoke(state: typeof ComplexAgentState.State, config: LangGraphRunnableConfig) {
     console.log("COMPLEX AGENT LOGGER: Planning started, generated tasks")
     const response = await this.llm.invoke([
       ["system", PLANNER_PROMPT],
@@ -65,6 +66,13 @@ export class PlannerNode {
       attempts: 0,
     }));
     console.log("COMPLEX AGENT: Tasks => ", tasks)
+
+    // Sending custom event
+    config.writer?.({
+      type: "plan_created",
+      tasks,
+    });
+
     return {
       tasks,
       currentTaskId: tasks[0]?.id ?? null,

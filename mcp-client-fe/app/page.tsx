@@ -2,13 +2,14 @@
 import ChatMessages from "@/components/ChatMessages/page";
 import LangGraphTextBox from "@/components/LangGraphTextBox/page";
 // import TextBox from "@/components/TextBox/page";
-import { AgentActivity, ChatMessagesProps } from "@/types/allTypes";
+import { AgentActivity, ChatMessagesProps, StreamChunk } from "@/types/allTypes";
 import { Bot, Sparkles, Zap } from "lucide-react";
 import { useState } from "react";
 
 export default function Home() {
+  const [executionEvents, setExecutionEvents] = useState<StreamChunk[]>([]);
   const [chat, setChat] = useState<ChatMessagesProps>({
-    messages: [],
+    messages: [], executionEvents
   });
   const [activity, setActivity] = useState<AgentActivity | null>(null);
   const [internalSummary, setInternalSummary] = useState("");
@@ -56,6 +57,7 @@ export default function Home() {
             messages={chat.messages}
             activity={activity}
             internalSummary={internalSummary}
+            executionEvents={executionEvents}
           />
         )}
         {/* <TextBox setChat={setChat} chat={chat} /> */}
@@ -64,6 +66,8 @@ export default function Home() {
           chat={chat}
           setActivity={setActivity}
           setInternalSummary={setInternalSummary}
+          executionEvents={executionEvents}
+          setExecutionEvents={setExecutionEvents}
         />
       </main>
     </div>

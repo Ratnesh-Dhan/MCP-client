@@ -6,7 +6,7 @@
 // Return the result for verification.
 
 import { AIMessage, ToolMessage } from "@langchain/core/messages";
-import { isGraphInterrupt } from "@langchain/langgraph";
+import { isGraphInterrupt, LangGraphRunnableConfig } from "@langchain/langgraph";
 import { getMainAgentTools } from "../../tools.js";
 import { ComplexAgentState } from "../state.js";
 import { createOllamaModel } from "../../nodes/llm.js";
@@ -16,6 +16,7 @@ const MAX_TOOL_ROUNDS = 12;
 export const executorNode = async (
   state: typeof ComplexAgentState.State,
   modelName: string,
+  config: LangGraphRunnableConfig,
 ) => {
   const task = state.tasks.find((task) => task.id === state.currentTaskId);
 
@@ -144,6 +145,15 @@ ${JSON.stringify(state.executionHistory.slice(-10), null, 2)}
   if (executionLimitReached) {
     finalResult = `Execution stopped after reaching the maximum limit of ${MAX_TOOL_ROUNDS} tool rounds. Task requires further execution.`;
   }
+
+  config.writer?.({
+    type: "task_update",
+    taskId: task.id,
+    title: task.title,
+    status: "in_progress",
+    result: finalResult,
+    executionLimitReached
+  });
 
   return {
     messages: generatedMessages,

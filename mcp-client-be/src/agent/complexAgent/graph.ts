@@ -25,11 +25,11 @@ export const buildComplexAgentGraph = async () => {
 
     return (
         new StateGraph(ComplexAgentState)
-            .addNode("planner", (state) => plannerNode.invoke(state))
+            .addNode("planner", (state, config) => plannerNode.invoke(state, config))
             .addNode("validatePlan", (state) => validatePlan(state))
-            .addNode("replanner", (state) => replannerNode.invoke(state))
-            .addNode("executor", (state) => executorNode(state, model))
-            .addNode("verifier", (state) => verifierNode.invoke(state))
+            .addNode("replanner", (state, config) => replannerNode.invoke(state, config))
+            .addNode("executor", (state, config) => executorNode(state, model, config))
+            .addNode("verifier", (state, config) => verifierNode.invoke(state, config))
             .addNode("selectNextTask", (state) => selectNextTask(state))
             .addNode("finalize", (state) => finalizeNode.invoke(state))
 

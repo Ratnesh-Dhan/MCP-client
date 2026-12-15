@@ -2,6 +2,7 @@ import { ChatOllama } from "@langchain/ollama";
 import { z } from "zod";
 import { ComplexAgentState } from "../state.js";
 import { getMainAgentTools } from "../../tools.js";
+import { LangGraphRunnableConfig } from "@langchain/langgraph";
 
 const verificationSchema = z.object({
   verified: z.boolean(),
@@ -34,7 +35,7 @@ export class VerifierNode {
     );
   }
 
-  async invoke(state: typeof ComplexAgentState.State) {
+  async invoke(state: typeof ComplexAgentState.State, config: LangGraphRunnableConfig) {
     console.log("COMPLEX AGENT LOGGER: Verifying executed task.")
     const task = state.tasks.find((t) => t.id === state.currentTaskId);
     if (!task) {
@@ -94,6 +95,14 @@ export class VerifierNode {
     console.log("[VERIFIER] Missing:", result.missingCriteria);
     // Helper logs ends here
 
+    config.writer?.({
+      type: "task_verified",
+      taskId: task.id,
+      title: task.title,
+      status: result.verified ? "completed" : "failed",
+      reason: result.reason,
+      missingCriteria: result.missingCriteria,
+    });
     return {
       tasks,
       // status: result.verified ? ("executing" as const) : ("failed" as const),

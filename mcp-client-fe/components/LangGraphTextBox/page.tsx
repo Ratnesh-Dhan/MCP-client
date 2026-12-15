@@ -15,6 +15,8 @@ export default function LangGraphTextBox({
   chat,
   setActivity,
   setInternalSummary,
+  executionEvents,
+  setExecutionEvents,
 }: TextBoxProps) {
   const abortController = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -96,7 +98,7 @@ export default function LangGraphTextBox({
         ),
       }));
     };
-
+    setExecutionEvents([]); // reset the previous execution history.
     const handleChunk = (chunk: StreamChunk) => {
       switch (chunk.type) {
         case "thinking":
@@ -126,13 +128,33 @@ export default function LangGraphTextBox({
           break;
 
         case "tool_start":
+          setExecutionEvents((prev) => [...prev, chunk]);
           setActiveTool(`Using tool: ${chunk.name}`);
           setActivity({ type: "tool", name: chunk.name, status: "running" });
           break;
 
         case "tool_end":
-          setActivity(null);
+          setExecutionEvents((prev) => [...prev, chunk]);
+          setActivity({ type: "tool", name: chunk.name, status: "done" });
           setActiveTool(null);
+          break;
+
+        case "tool_error":
+          setExecutionEvents((prev) => [...prev, chunk]);
+          setActivity({ type: "tool", name: chunk.name, status: "error" })
+          setActiveTool(null);
+          break;
+
+        case "node_start":
+          break;
+        case "node_end":
+        case "node_error":
+        case "plan_created":
+        case "replanned":
+        case "task_update":
+        case "task_verified":
+
+          setExecutionEvents((prev) => [...prev, chunk]);
           break;
 
         case "error":
